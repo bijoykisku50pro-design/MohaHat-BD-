@@ -3157,6 +3157,8 @@
   }
 
   async function saveAppData() {
+    appData._updatedAt = Date.now();
+    try { localStorage.setItem('mohahat_unsynced', '1'); } catch (e) {}
     const keyToSave = getActiveUserKey();
     localStorage.setItem(keyToSave, JSON.stringify(appData));
     localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
@@ -3682,7 +3684,9 @@
   async function syncToSupabase() {
     if (!supabaseClient) return;
     try {
-      await supabaseClient.from('mohahat_store').upsert({ id: getStoreRowId(), payload: appData });
+      const { error } = await supabaseClient.from('mohahat_store').upsert({ id: getStoreRowId(), payload: appData });
+      if (error) console.warn(error);
+      else { try { localStorage.removeItem('mohahat_unsynced'); } catch (e) {} }
     } catch (e) { console.warn(e); }
   }
 
@@ -3694,6 +3698,16 @@
         .select('payload')
         .eq('id', getStoreRowId())
         .single();
+      // ক্লাউডে এখনো কিছু নেই — ফোনের ডেটাই ক্লাউডে তুলে দিই
+      if (!data || !data.payload) { if (appData && (appData.customers || []).length) syncToSupabase(); return; }
+      // ফোনের ডেটা নতুন বা এখনো সিঙ্ক হয়নি — ক্লাউডের পুরনো ডেটা দিয়ে মুছে ফেলা যাবে না
+      const unsynced = localStorage.getItem('mohahat_unsynced') === '1';
+      const localTs = (appData && appData._updatedAt) || 0;
+      const cloudTs = data && data.payload ? (data.payload._updatedAt || 0) : 0;
+      if (!error && data && data.payload && (unsynced || localTs > cloudTs)) {
+        syncToSupabase();
+        return;
+      }
       if (!error && data && data.payload) {
         appData = data.payload;
         if (!appData.businessLedger) appData.businessLedger = [];
