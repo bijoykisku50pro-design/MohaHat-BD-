@@ -1863,7 +1863,7 @@
       <!-- Unboxing Video & Delivery Checklist Card -->
       <div class="form-card" style="padding: 12px 13px; margin-bottom: 12px;">
         <div class="form-section-title" style="margin-bottom: 8px; justify-content: space-between;">
-          <span><i data-lucide="video" size="15"></i> আনবক্সিং ও ডেলিভারি চেকলিস্ট</span>
+          <span><i data-lucide="video" size="15"></i> কাস্টমার নোটিশ</span>
           <button type="button" onclick="addChecklistItem()" style="background:none; border:none; color:var(--navy); font-size:12px; font-weight:700; cursor:pointer;">+ যুক্ত</button>
         </div>
 
@@ -2175,6 +2175,7 @@
             <div class="media-gallery-title" id="mediaGalleryTitle"></div>
             <div class="media-gallery-sub" id="mediaGallerySub"></div>
           </div>
+          <button type="button" id="mediaSelectAllBtn" onclick="toggleSelectAllMedia()" style="background:var(--navy); color:#FFF; border:none; border-radius:9px; padding:8px 11px; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap;">সব সিলেক্ট</button>
         </div>
         <div class="media-grid" id="mediaGrid"></div>
       </div>
@@ -5424,6 +5425,24 @@
     updateMediaSelectBar();
   }
 
+  function getOpenProductMedia() {
+    if (mediaOpenProduct === null) return [];
+    const key = normMediaName(mediaOpenProduct);
+    return getAllMedia().filter(m => normMediaName(m.product) === key);
+  }
+
+  function toggleSelectAllMedia() {
+    const items = getOpenProductMedia();
+    if (!items.length) return;
+    const allOn = items.every(m => mediaSelectedIds.has(m.id));
+    items.forEach(m => { if (allOn) mediaSelectedIds.delete(m.id); else mediaSelectedIds.add(m.id); });
+    document.querySelectorAll('.media-thumb').forEach(t => {
+      const chk = t.querySelector('.media-check');
+      if (chk) chk.classList.toggle('on', mediaSelectedIds.has(t.dataset.mid));
+    });
+    updateMediaSelectBar();
+  }
+
   function clearMediaSelection() {
     mediaSelectedIds.clear();
     document.querySelectorAll('.media-check.on').forEach(el => el.classList.remove('on'));
@@ -5436,6 +5455,12 @@
     const show = mediaOpenProduct !== null && mediaSelectedIds.size > 0;
     bar.classList.toggle('show', show);
     document.getElementById('mediaSelectCount').textContent = toBanglaDigits(mediaSelectedIds.size) + ' টি সিলেক্ট';
+    const allBtn = document.getElementById('mediaSelectAllBtn');
+    if (allBtn) {
+      const items = getOpenProductMedia();
+      const allOn = items.length > 0 && items.every(m => mediaSelectedIds.has(m.id));
+      allBtn.textContent = allOn ? 'সব বাদ দিন' : 'সব সিলেক্ট';
+    }
   }
 
   // ---------- যোগ করা ----------
