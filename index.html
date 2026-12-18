@@ -259,6 +259,16 @@
       margin-bottom: 10px;
     }
 
+    .qr-chips { display:flex; gap:8px; overflow-x:auto; padding:2px 0 10px; border-bottom:1px solid var(--border); margin-bottom:10px; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+    .qr-chips::-webkit-scrollbar { display:none; }
+    .qr-chip { display:flex; align-items:center; gap:7px; flex:0 0 auto; background:none; border:none; padding:2px 6px 2px 0; font-family:inherit; font-size:13px; color:var(--navy); cursor:pointer; }
+    .qr-chip .qr-letter { width:32px; height:32px; border-radius:50%; background:#E5E7EB; color:#374151; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; }
+    .qr-chip.active .qr-letter { background:var(--navy); color:#FFF; }
+    .qr-chip.active { font-weight:700; }
+    .qr-text { width:100%; min-height:96px; border:none; outline:none; resize:vertical; font-family:inherit; font-size:15px; line-height:1.55; color:#111827; background:transparent; padding:2px 0; }
+    .qr-send { width:100%; height:44px; border:none; border-top:1px solid var(--border); background:none; font-family:inherit; font-size:15px; font-weight:800; color:#111827; cursor:pointer; margin-top:6px; }
+    .qr-tools { display:flex; gap:14px; justify-content:center; padding-top:6px; }
+    .qr-tools button { background:none; border:none; font-family:inherit; font-size:12px; font-weight:700; cursor:pointer; padding:4px 2px; }
     .checklist-row {
       display: flex;
       align-items: flex-start;
@@ -1862,8 +1872,22 @@
 
       <!-- Unboxing Video & Delivery Checklist Card -->
       <div class="form-card" style="padding: 12px 13px; margin-bottom: 12px;">
-        <div class="form-section-title" style="margin-bottom: 8px; justify-content: space-between;">
-          <span><i data-lucide="video" size="15"></i> কাস্টমার নোটিশ</span>
+        <div class="form-section-title" style="margin-bottom: 10px; justify-content: space-between;">
+          <span><i data-lucide="message-circle" size="16"></i> কাস্টমার নোটিশ</span>
+          <button type="button" onclick="copyQuickReply()" title="কপি" style="background:none; border:none; color:var(--navy); cursor:pointer; padding:2px;"><i data-lucide="copy" size="18"></i></button>
+        </div>
+
+        <div class="qr-chips" id="qrChips"></div>
+        <textarea class="qr-text" id="qrText" placeholder="উপরের একটা প্রশ্ন বাছুন..."></textarea>
+        <button type="button" class="qr-send" onclick="sendQuickReply()">Send Message</button>
+        <div class="qr-tools">
+          <button type="button" style="color:var(--navy);" onclick="editQuickReply()">এডিট</button>
+          <button type="button" style="color:var(--navy);" onclick="addQuickReply()">+ নতুন</button>
+          <button type="button" style="color:var(--danger);" onclick="deleteQuickReply()">ডিলিট</button>
+        </div>
+
+        <div class="form-section-title" style="margin:14px 0 8px; padding-top:12px; border-top:1px solid var(--border); justify-content: space-between;">
+          <span style="font-size:12.5px;"><i data-lucide="video" size="14"></i> আনবক্সিং ও ডেলিভারি চেকলিস্ট</span>
           <button type="button" onclick="addChecklistItem()" style="background:none; border:none; color:var(--navy); font-size:12px; font-weight:700; cursor:pointer;">+ যুক্ত</button>
         </div>
 
@@ -3183,6 +3207,108 @@
       appData.checklistItems = JSON.parse(JSON.stringify(DEFAULT_CHECKLIST));
     }
     return appData.checklistItems;
+  }
+
+  // ==================== কাস্টমার নোটিশ: দ্রুত উত্তর ====================
+  const DEFAULT_QUICK_REPLIES = [
+    { id: 'QR-1', title: 'আছে কি', text: 'জি স্যার/ম্যাডাম, প্রোডাক্টটি স্টকে আছে। কোন সাইজ বা কালার লাগবে জানালে অর্ডার কনফার্ম করে দিই।' },
+    { id: 'QR-2', title: 'কিসের সাথে মানাবে', text: 'এটা যেকোনো ক্যাজুয়াল ড্রেসের সাথে সুন্দর মানাবে। চাইলে আরও ছবি পাঠিয়ে দেখাতে পারি।' },
+    { id: 'QR-3', title: 'সংশয় আছে', text: 'বুঝেছি স্যার/ম্যাডাম। কোন বিষয়টা নিয়ে সংশয় আছে, দাম, সাইজ নাকি কাপড়? জানালে সহজে সমাধান দিতে পারব।' },
+    { id: 'QR-4', title: 'দাম কত', text: 'স্যার/ম্যাডাম, প্রোডাক্টের দাম জানাচ্ছি। অর্ডার করতে চাইলে নাম, নম্বর ও পুরো ঠিকানা দিন।' },
+    { id: 'QR-5', title: 'ডেলিভারি চার্জ', text: 'ডেলিভারি চার্জ ঢাকার ভেতরে ৭০ টাকা, ঢাকার বাইরে ১৩০ টাকা। পণ্য হাতে পেয়ে টাকা দিতে পারবেন।' },
+    { id: 'QR-6', title: 'অর্ডার কনফার্ম', text: 'ধন্যবাদ স্যার/ম্যাডাম, আপনার অর্ডারটি কনফার্ম হয়েছে। খুব শীঘ্রই পাঠিয়ে দেওয়া হবে ইনশাআল্লাহ।' }
+  ];
+  let qrSelectedId = null;
+
+  function ensureQuickReplies() {
+    if (!Array.isArray(appData.quickReplies)) {
+      appData.quickReplies = JSON.parse(JSON.stringify(DEFAULT_QUICK_REPLIES));
+    }
+    return appData.quickReplies;
+  }
+
+  function renderQuickReplies() {
+    const wrap = document.getElementById('qrChips');
+    if (!wrap) return;
+    const list = ensureQuickReplies();
+    if (!list.find(q => q.id === qrSelectedId)) qrSelectedId = list.length ? list[0].id : null;
+    wrap.innerHTML = list.length
+      ? list.map((q, i) => `
+          <button type="button" class="qr-chip ${q.id === qrSelectedId ? 'active' : ''}" onclick="selectQuickReply('${q.id}')">
+            <span class="qr-letter">${String.fromCharCode(65 + (i % 26))}</span><span>${escapeHTML(q.title)}</span>
+          </button>`).join('')
+      : '<div style="font-size:12px; color:var(--text-muted); padding:6px 2px;">কোনো উত্তর নেই। "+ নতুন" চাপুন।</div>';
+    const cur = list.find(q => q.id === qrSelectedId);
+    const ta = document.getElementById('qrText');
+    if (ta && document.activeElement !== ta) ta.value = cur ? cur.text : '';
+  }
+
+  function selectQuickReply(id) {
+    qrSelectedId = id;
+    const ta = document.getElementById('qrText');
+    if (ta) ta.blur();
+    renderQuickReplies();
+    const cur = ensureQuickReplies().find(q => q.id === id);
+    if (ta && cur) ta.value = cur.text;
+  }
+
+  function addQuickReply() {
+    const title = prompt('প্রশ্নের নাম লিখুন (যেমন: দাম কত):');
+    if (!title || !title.trim()) return;
+    const text = prompt('এর উত্তর লিখুন:');
+    if (!text || !text.trim()) return;
+    const q = { id: 'QR-' + Date.now(), title: title.trim(), text: text.trim() };
+    ensureQuickReplies().push(q);
+    qrSelectedId = q.id;
+    saveAppData();
+    showToast('যুক্ত হয়েছে');
+  }
+
+  function editQuickReply() {
+    const q = ensureQuickReplies().find(x => x.id === qrSelectedId);
+    if (!q) return;
+    const title = prompt('প্রশ্নের নাম:', q.title);
+    if (title === null) return;
+    const ta = document.getElementById('qrText');
+    const text = prompt('উত্তর:', (ta && ta.value) || q.text);
+    if (text === null) return;
+    if (title.trim()) q.title = title.trim();
+    if (text.trim()) q.text = text.trim();
+    saveAppData();
+    showToast('আপডেট হয়েছে');
+  }
+
+  function deleteQuickReply() {
+    const list = ensureQuickReplies();
+    const q = list.find(x => x.id === qrSelectedId);
+    if (!q) return;
+    if (!confirm(`"${q.title}" মুছে ফেলবেন?`)) return;
+    appData.quickReplies = list.filter(x => x.id !== q.id);
+    qrSelectedId = null;
+    saveAppData();
+    showToast('ডিলিট হয়েছে');
+  }
+
+  function copyQuickReply() {
+    const text = (document.getElementById('qrText')?.value || '').trim();
+    if (!text) { showToast('আগে একটা উত্তর বাছুন'); return; }
+    copyToClipboard(text).then(() => showToast('কপি হয়েছে'));
+  }
+
+  async function sendQuickReply() {
+    const text = (document.getElementById('qrText')?.value || '').trim();
+    if (!text) { showToast('আগে একটা উত্তর বাছুন'); return; }
+    try {
+      if (navigator.share) {
+        await navigator.share({ text });
+        return;
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+    await copyToClipboard(text);
+    showToast('কপি হয়েছে — WhatsApp Business খুলছে, চ্যাটে পেস্ট করুন');
+    setTimeout(launchWhatsAppBusinessApp, 900);
   }
 
   function renderUnboxingChecklist() {
@@ -4862,6 +4988,7 @@
     renderWebsiteOrdersSection();
     renderMediaScreen();
     renderUnboxingChecklist();
+    renderQuickReplies();
     renderAccountStatusUI();
     renderRecentSearches();
     lucide.createIcons();
@@ -5601,34 +5728,95 @@
   }
 
   // ---------- পাঠানো / সেভ ----------
+  // ফাইলগুলো আগে থেকেই তৈরি করে রাখি, যাতে "পাঠান" চাপার সঙ্গে সঙ্গে শেয়ার মেনু খুলতে পারে
+  const mediaFileCache = new Map();
+  let mediaPrepPromise = Promise.resolve();
+  let mediaReadyItems = [];
+
+  function prepareMediaFiles(items) {
+    const keep = new Set(items.map(m => m.id));
+    for (const k of [...mediaFileCache.keys()]) if (!keep.has(k)) mediaFileCache.delete(k);
+    mediaPrepPromise = Promise.all(items.map(async m => {
+      if (mediaFileCache.has(m.id)) return;
+      try {
+        const blob = await getMediaBlob(m);
+        mediaFileCache.set(m.id, new File([blob], m.name || ('media-' + m.id), { type: m.mime || blob.type }));
+      } catch (e) { console.warn(e); }
+    }));
+    return mediaPrepPromise;
+  }
+
+  async function saveMediaThenOpenApp(items, platform) {
+    for (const m of items) {
+      await downloadMediaById(m.id);
+      await new Promise(r => setTimeout(r, 500));
+    }
+    if (platform === 'wa' || platform === 'tt') {
+      const nm = platform === 'tt' ? 'TikTok' : 'WhatsApp Business';
+      showToast(`ফাইল সেভ হয়েছে। ${nm} খুলছে — 📎 চেপে গ্যালারি থেকে বেছে পাঠান`);
+      setTimeout(platform === 'tt' ? launchTikTokApp : launchWhatsAppBusinessApp, 1500);
+    } else {
+      showToast('ফাইল সেভ হয়েছে (ডাউনলোড/গ্যালারিতে)');
+    }
+  }
+
   async function shareMediaItems(items, platform) {
     if (!items.length) return;
-    showToast('প্রস্তুত হচ্ছে...');
+    mediaReadyItems = items;
+    if (!items.every(m => mediaFileCache.has(m.id))) {
+      showToast('ফাইল প্রস্তুত হচ্ছে...');
+      await prepareMediaFiles(items);
+    }
+    const files = items.map(m => mediaFileCache.get(m.id)).filter(Boolean);
+    if (!files.length) { showToast('ফাইল পাওয়া যায়নি'); return; }
+
+    if (!navigator.share) {
+      await saveMediaThenOpenApp(items, platform);
+      return;
+    }
     try {
-      const files = [];
-      for (const m of items) {
-        const blob = await getMediaBlob(m);
-        files.push(new File([blob], m.name || ('media-' + m.id), { type: m.mime || blob.type }));
-      }
-      if (navigator.share && (!navigator.canShare || navigator.canShare({ files }))) {
+      if (!navigator.canShare || navigator.canShare({ files })) {
         await navigator.share({ files });
-      } else {
-        // অ্যাপের ভেতরে (WebView) ফাইল শেয়ার চলে না: ফাইল গ্যালারিতে সেভ করে অ্যাপ খুলে দিই
-        for (const m of items) {
-          await downloadMediaById(m.id);
-          await new Promise(r => setTimeout(r, 500));
-        }
-        if (platform === 'wa' || platform === 'tt') {
-          const nm = platform === 'tt' ? 'TikTok' : 'WhatsApp Business';
-          showToast(`ফাইল সেভ হয়েছে। ${nm} খুলছে — 📎 চেপে গ্যালারি থেকে বেছে পাঠান`);
-          setTimeout(platform === 'tt' ? launchTikTokApp : launchWhatsAppBusinessApp, 1500);
-        } else {
-          showToast('ফাইল সেভ হয়েছে (ডাউনলোড/গ্যালারিতে)');
-        }
+        return;
       }
     } catch (e) {
-      if (!e || e.name !== 'AbortError') showToast('শেয়ার করা যায়নি');
+      if (e && e.name === 'AbortError') return;
     }
+    // একবারে না গেলে (বেশি ফাইল / সময় পার) — নিজে চাপার জন্য বোতাম দেখাই
+    showMediaShareReady(platform);
+  }
+
+  function showMediaShareReady(platform) {
+    const n = mediaReadyItems.length;
+    const per = 10;
+    let batches = '';
+    if (n > per) {
+      for (let i = 0; i < n; i += per) {
+        const to = Math.min(i + per, n);
+        batches += `<button type="button" class="media-send-btn" style="background:#F1F5F9; color:var(--navy); border:1px solid var(--border);" onclick="shareReadyBatch(${i}, ${to})">${toBanglaDigits(i + 1)} – ${toBanglaDigits(to)} নম্বর পাঠান</button>`;
+      }
+    }
+    document.getElementById('mediaSendBody').innerHTML = `
+      <div class="section-header" style="margin-top:0;">
+        <div class="section-title"><i data-lucide="send" size="17"></i> ফাইল প্রস্তুত (${toBanglaDigits(n)} টি)</div>
+        <button onclick="closeMediaSend()" style="background:none; border:none; font-size:18px; cursor:pointer;">✕</button>
+      </div>
+      <button type="button" class="media-send-btn" style="background:#16A34A; color:#FFF;" onclick="shareReadyBatch(0, ${n})">
+        <i data-lucide="send" size="18"></i> সবগুলো শেয়ার করুন
+      </button>
+      ${batches ? `<div style="font-size:11.5px; color:var(--text-muted); text-align:center; margin:8px 0 6px;">একসাথে না গেলে ১০টা করে পাঠান:</div>${batches}` : ''}
+      <button type="button" class="media-send-btn" style="background:none; color:var(--text-muted); height:38px; font-size:12.5px;" onclick="closeMediaSend(); saveMediaThenOpenApp(mediaReadyItems, '${platform || ''}')">গ্যালারিতে সেভ করে অ্যাপ খুলুন</button>`;
+    document.getElementById('mediaSendModal').classList.add('open');
+    lucide.createIcons();
+  }
+
+  function shareReadyBatch(from, to) {
+    // এটা সরাসরি বোতাম চাপার সঙ্গে সঙ্গে চলে, তাই ব্রাউজার শেয়ার মেনু খুলতে দেয়
+    const files = mediaReadyItems.slice(from, to).map(m => mediaFileCache.get(m.id)).filter(Boolean);
+    if (!files.length) { showToast('ফাইল পাওয়া যায়নি'); return; }
+    navigator.share({ files }).catch(e => {
+      if (!e || e.name !== 'AbortError') showToast('শেয়ার হয়নি — কম সংখ্যায় (১০টা করে) চেষ্টা করুন');
+    });
   }
 
   function shareSelectedMedia() {
@@ -5658,6 +5846,7 @@
   function startMediaSend(items) {
     if (!items.length) return;
     mediaSendItems = items;
+    prepareMediaFiles(items);
     document.getElementById('mediaSendModal').classList.add('open');
     if (mediaTargetCustomerId && appData.customers.some(c => c.id === mediaTargetCustomerId)) {
       showMediaSendActions(mediaTargetCustomerId);
